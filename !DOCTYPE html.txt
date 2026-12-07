@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data MCU - HSE Team</title>
+    <!-- Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <header class="mb-8 flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Dashboard Medical Check-Up (MCU)</h1>
+                <p class="text-sm text-slate-500 mt-1">Sistem Pencatatan Data MCU Karyawan</p>
+            </div>
+            <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">Connected to Supabase</span>
+        </header>
+
+        <!-- Form Tambah Data MCU -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 mb-8">
+            <h2 class="text-lg font-semibold text-slate-700 mb-4">Tambah Data MCU Baru</h2>
+            <form id="mcuForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nama Karyawan</label>
+                    <input type="text" id="nama" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Jabatan</label>
+                    <input type="text" id="jabatan" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Kelamin</label>
+                    <select id="gender" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Paket MCU</label>
+                    <input type="text" id="paket" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Jadwal (Tanggal)</label>
+                    <input type="date" id="jadwal" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Jam</label>
+                    <input type="time" id="jam" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="md:col-span-3 flex justify-end">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2 rounded-lg text-sm transition-colors shadow-sm">Simpan Data MCU</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabel Daftar MCU -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="p-6 border-b border-slate-100">
+                <h2 class="text-lg font-semibold text-slate-700">Daftar Karyawan MCU</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100">
+                            <th class="p-4 font-semibold">Nama</th>
+                            <th class="p-4 font-semibold">Jabatan</th>
+                            <th class="p-4 font-semibold">Gender</th>
+                            <th class="p-4 font-semibold">Paket MCU</th>
+                            <th class="p-4 font-semibold">Jadwal</th>
+                            <th class="p-4 font-semibold">Jam</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mcuTableBody" class="divide-y divide-slate-100 text-sm text-slate-600">
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-slate-400">Memuat data dari Supabase...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Kunci Supabase kamu yang terhubung otomatis
+        const SUPABASE_URL = 'https://mjlfvxaezpebstipfupj.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qbGZ2eGFlenBlYnN0aXBmdXBqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTE0MjcsImV4cCI6MjExMjE2NzQyN30.j3v2AoPMo5WQSmdrDScItzAPAs_15dPE0ZSwmF2SE0M'; 
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const tableName = 'DATA MCU'; // Sesuai nama tabel di Supabase
+
+        // Fungsi mengambil data
+        async function fetchMCUData() {
+            const { data, error } = await supabaseClient
+                .from(tableName)
+                .select('*')
+                .order('id', { ascending: false });
+
+            const tbody = document.getElementById('mcuTableBody');
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Gagal memuat data: ${error.message}</td></tr>`;
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data tersimpan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            data.forEach(row => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-4 font-medium text-slate-800">${row['Nama Karyawan'] || '-'}</td>
+                        <td class="p-4">${row['Jabatan'] || '-'}</td>
+                        <td class="p-4">${row['Jenis Kelamin'] || '-'}</td>
+                        <td class="p-4">${row['Paket MCU'] || '-'}</td>
+                        <td class="p-4">${row['Jadwal'] || '-'}</td>
+                        <td class="p-4">${row['Jam'] || '-'}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Fungsi tambah data saat form dikirim
+        document.getElementById('mcuForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const newData = {
+                'Nama Karyawan': document.getElementById('nama').value,
+                'Jabatan': document.getElementById('jabatan').value,
+                'Jenis Kelamin': document.getElementById('gender').value,
+                'Paket MCU': document.getElementById('paket').value,
+                'Jadwal': document.getElementById('jadwal').value,
+                'Jam': document.getElementById('jam').value
+            };
+
+            const { error } = await supabaseClient
+                .from(tableName)
+                .insert([newData]);
+
+            if (error) {
+                alert('Gagal menyimpan data: ' + error.message);
+            } else {
+                alert('Data MCU berhasil disimpan!');
+                document.getElementById('mcuForm'].reset();
+                fetchMCUData();
+            }
+        });
+
+        // Jalankan saat pertama kali halaman dibuka
+        fetchMCUData();
+    </script>
+</body>
+</html>
